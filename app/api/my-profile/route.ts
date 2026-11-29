@@ -3,11 +3,14 @@ import { getCurrentUser } from "@lib/account"
 import { logger } from "@lib/logger"
 import { getResource, website } from "@resources"
 import { getMyProfileService } from "@service/my-profile"
-import { basicInfoModel, User } from "@service/my-profile/user"
+import { Achievement, basicInfoModel, Skill, User } from "@service/my-profile/user"
 import { NextRequest, NextResponse } from "next/server"
 import { validate } from "validation-core"
 
 const maxInterestLength = 100
+const maxSkillLength = 100
+const maxAchievementSubjectLength = 100
+const maxAchievementDescriptionLength = 500
 const fields = ["occupation", "company", "location", "phone", "website"] as const
 
 // Trims, drops empty entries, and removes case-insensitive duplicates. Returns null when the payload is not a string array.
@@ -26,6 +29,54 @@ function parseInterests(value: unknown): string[] | null {
     }
   }
   return interests
+}
+
+// Keeps only { skill, hirable }, trims, drops empty entries, and removes case-insensitive duplicates. Returns null when the payload is malformed.
+function parseSkills(value: unknown): Skill[] | null {
+  if (!Array.isArray(value)) {
+    return null
+  }
+  const seen = new Set<string>()
+  const skills: Skill[] = []
+  for (const item of value) {
+    if (!item || typeof item !== "object" || typeof item.skill !== "string" || (item.hirable !== undefined && typeof item.hirable !== "boolean")) {
+      return null
+    }
+    const trimmed = item.skill.trim()
+    const key = trimmed.toLowerCase()
+    if (trimmed.length > 0 && !seen.has(key)) {
+      seen.add(key)
+      skills.push({ skill: trimmed, hirable: item.hirable === true })
+    }
+  }
+  return skills
+}
+
+// Keeps only { subject, description, highlight }, trims, drops entries without subject, and removes case-insensitive duplicate subjects. Returns null when the payload is malformed.
+function parseAchievements(value: unknown): Achievement[] | null {
+  if (!Array.isArray(value)) {
+    return null
+  }
+  const seen = new Set<string>()
+  const achievements: Achievement[] = []
+  for (const item of value) {
+    if (
+      !item ||
+      typeof item !== "object" ||
+      typeof item.subject !== "string" ||
+      (item.description !== undefined && item.description !== null && typeof item.description !== "string") ||
+      (item.highlight !== undefined && typeof item.highlight !== "boolean")
+    ) {
+      return null
+    }
+    const subject = item.subject.trim()
+    const key = subject.toLowerCase()
+    if (subject.length > 0 && !seen.has(key)) {
+      seen.add(key)
+      achievements.push({ subject, description: typeof item.description === "string" ? item.description.trim() : "", highlight: item.highlight === true })
+    }
+  }
+  return achievements
 }
 
 export async function POST(request: NextRequest) {
@@ -67,6 +118,24 @@ export async function POST(request: NextRequest) {
     interests = parsed
   }
 
+  let skills: Skill[] | undefined
+  if (body.skills !== undefined && body.skills !== null) {
+    const parsed = parseSkills(body.skills)
+    if (!parsed) {
+      return NextResponse.json({ message: "Invalid skills" }, { status: 400 })
+    }
+    skills = parsed
+  }
+
+  let achievements: Achievement[] | undefined
+  if (body.achievements !== undefined && body.achievements !== null) {
+    const parsed = parseAchievements(body.achievements)
+    if (!parsed) {
+      return NextResponse.json({ message: "Invalid achievements" }, { status: 400 })
+    }
+    achievements = parsed
+  }
+
   const resource = getResource(account.language)
   const errors = validate(info, basicInfoModel, resource, false, true)
   if (info.website && !website.test(info.website)) {
@@ -75,11 +144,34 @@ export async function POST(request: NextRequest) {
   if (interests && interests.some((item) => item.length > maxInterestLength)) {
     errors.push({ field: "interests", code: "maxlength", message: formatText(resource.error_maxlength, resource.interests, maxInterestLength) })
   }
+  if (skills && skills.some((item) => item.skill.length > maxSkillLength)) {
+    errors.push({ field: "skills", code: "maxlength", message: formatText(resource.error_maxlength, resource.skills, maxSkillLength) })
+  }
+  if (achievements && achievements.some((item) => item.subject.length > maxAchievementSubjectLength)) {
+    errors.push({
+      field: "achievements",
+      code: "maxlength",
+      message: formatText(resource.error_maxlength, resource.placeholder_user_profile_achievement_subject, maxAchievementSubjectLength),
+    })
+  }
+  if (achievements && achievements.some((item) => item.description.length > maxAchievementDescriptionLength)) {
+    errors.push({
+      field: "achievements",
+      code: "maxlength",
+      message: formatText(resource.error_maxlength, resource.placeholder_user_profile_achievement_description, maxAchievementDescriptionLength),
+    })
+  }
   if (errors.length > 0) {
     return NextResponse.json(errors, { status: 422 })
   }
   if (interests) {
     info.interests = interests
+  }
+  if (skills) {
+    info.skills = skills
+  }
+  if (achievements) {
+    info.achievements = achievements
   }
 
   try {

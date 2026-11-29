@@ -3,11 +3,12 @@ import { getCurrentUser } from "@lib/account"
 import { logger } from "@lib/logger"
 import { getLang, getResource } from "@resources"
 import { getMyProfileService } from "@service/my-profile"
-import { Achievement, Skill } from "@service/my-profile/user"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
+import Achievements from "./achievements"
 import BasicInfo from "./basic-info"
 import Interests from "./interests"
+import Skills from "./skills"
 
 export default async function UserForm({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const headerList = await headers()
@@ -64,29 +65,7 @@ export default async function UserForm({ searchParams }: { searchParams: Promise
                   }}
                   resource={resource}
                 />
-                <div className="card">
-                  <header>
-                    <i className="material-icons highlight">local_mall</i>
-                    {resource.skills}
-                    <button type="button" id="skillBtn" name="skillBtn" className="btn-edit"></button>
-                  </header>
-                  <section className="chip-list">
-                    {user.skills &&
-                      user.skills.map((item: Skill, index: number) => {
-                        return (
-                          <div key={index} className="chip">
-                            {item.skill}
-                            {item.hirable === true && <i className="star" />}
-                          </div>
-                        )
-                      })}
-                  </section>
-                  <hr />
-                  <p className="description">
-                    <i className="star" />
-                    {resource.user_profile_hirable_skill}
-                  </p>
-                </div>
+                <Skills skills={user.skills || []} resource={resource} />
                 <div className="card">
                   <header>
                     <i className="material-icons highlight">chat</i>Social
@@ -168,26 +147,7 @@ export default async function UserForm({ searchParams }: { searchParams: Promise
                   <p>{user.bio}</p>
                 </div>
                 <Interests interests={user.interests || []} resource={resource} />
-                <div className="card border-bottom-highlight">
-                  <header>
-                    <i className="material-icons highlight">beenhere</i>
-                    {resource.achievements}
-                    <button type="button" id="achievementBtn" name="achievementBtn" className="btn-edit"></button>
-                  </header>
-                  {user.achievements &&
-                    user.achievements.map((achievement: Achievement, index: number) => {
-                      return (
-                        <section key={index} className="item">
-                          <h4>
-                            {achievement.subject}
-                            {achievement.highlight && <i className="star float-right" />}
-                          </h4>
-                          <p className="description">{achievement.description}</p>
-                          <hr />
-                        </section>
-                      )
-                    })}
-                </div>
+                <Achievements achievements={user.achievements || []} resource={resource} />
               </div>
             </div>
           </form>

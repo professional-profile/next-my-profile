@@ -71,6 +71,7 @@ export const en = {
 
   user_profile_highlight_achievement: "Highlight Achievement",
   button_add_achievement: "Add Achievement",
+  button_edit_achievement: "Edit Achievement",
   button_add_skill: "Add Skill",
   button_add_interest: "Add Interest",
   button_add_work: "Add Work",
