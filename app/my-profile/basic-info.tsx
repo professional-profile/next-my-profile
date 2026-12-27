@@ -61,20 +61,10 @@ export default function BasicInfo({ info, resource }: Props) {
           } else if (res.status === 422) {
             const data = await res.json().catch(() => null)
             if (Array.isArray(data)) {
-              const errs: Errors = {}
-              data.forEach((e: { field: string; message?: string }) => {
-                errs[e.field as keyof BasicInfoValues] = e.message
-              })
-              setErrors(errs)
+              alertError(data[0].message, resource.header_error)
             } else {
-              alertError(resource.error_response_body, resource.header_error)
+              alertError(resource.fail_save_my_profile, resource.header_error)
             }
-          } else if (res.status === 403) {
-            alertError(resource.error_403, resource.header_error)
-          } else if (res.status === 410) {
-            alertError(resource.error_410, resource.header_error)
-          } else if (res.status === 409) {
-            alertError(resource.error_409, resource.header_error)
           } else {
             alertError(resource.fail_save_my_profile, resource.header_error)
           }

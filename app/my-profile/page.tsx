@@ -65,7 +65,20 @@ export default async function UserForm({ searchParams }: { searchParams: Promise
                   }}
                   resource={resource}
                 />
-                <Skills skills={user.skills || []} resource={resource} />
+                <Skills
+                  skills={user.skills || []}
+                  headerText={resource.skills}
+                  saveText={resource.save}
+                  addText={resource.button_add_skill}
+                  removeText={resource.remove}
+                  successMessage={resource.success_save_my_profile}
+                  errorMessage={resource.fail_save_my_profile}
+                  errorHeader={resource.header_error}
+                  networkError={resource.error_network}
+                  placeholderText={resource.placeholder_user_profile_skill}
+                  hirableSkillDescription={resource.user_profile_hirable_skill}
+                  duplicatedError={resource.error_duplicated_skill}
+                />
                 <div className="card">
                   <header>
                     <i className="material-icons highlight">chat</i>Social
@@ -146,7 +159,19 @@ export default async function UserForm({ searchParams }: { searchParams: Promise
                   </header>
                   <p>{user.bio}</p>
                 </div>
-                <Interests interests={user.interests || []} resource={resource} />
+                <Interests
+                  interests={user.interests || []}
+                  headerText={resource.interests}
+                  saveText={resource.save}
+                  addText={resource.button_add_interest}
+                  removeText={resource.remove}
+                  successMessage={resource.success_save_my_profile}
+                  errorMessage={resource.fail_save_my_profile}
+                  errorHeader={resource.header_error}
+                  networkError={resource.error_network}
+                  placeholderText={resource.placeholder_user_profile_interest}
+                  duplicatedError={resource.error_duplicated_interest}
+                />
                 <Achievements achievements={user.achievements || []} resource={resource} />
               </div>
             </div>

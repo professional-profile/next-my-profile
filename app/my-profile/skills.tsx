@@ -1,23 +1,44 @@
 "use client"
 
-import { alertError, hideLoading, showConfirm, showLoading, toast } from "@components/ui"
+import { alertError, hideLoading, showLoading, toast } from "@components/ui"
 import { Skill } from "@service/my-profile/user"
 import { useRouter } from "next/navigation"
-import { StringMap } from "onecore"
 import { KeyboardEvent, useState } from "react"
 
 interface Props {
   skills: Skill[]
-  resource: StringMap
+  headerText: string
+  saveText: string
+  addText: string
+  removeText: string
+  placeholderText: string
+  hirableSkillDescription: string
+  duplicatedError: string
+  successMessage: string
+  errorMessage: string
+  errorHeader: string
+  networkError: string
 }
 const maxSkillLength = 100
-export default function Skills({ skills, resource }: Props) {
+export default function Skills({
+  skills,
+  headerText,
+  saveText,
+  addText,
+  removeText,
+  placeholderText,
+  hirableSkillDescription,
+  duplicatedError,
+  successMessage,
+  errorMessage,
+  errorHeader,
+  networkError,
+}: Props) {
   const router = useRouter()
   const [editing, setEditing] = useState(false)
   const [values, setValues] = useState<Skill[]>(skills)
   const [text, setText] = useState("")
   const [hirable, setHirable] = useState(false)
-  const [error, setError] = useState("")
 
   function toggle() {
     if (!editing) {
@@ -25,7 +46,6 @@ export default function Skills({ skills, resource }: Props) {
     }
     setText("")
     setHirable(false)
-    setError("")
     setEditing(!editing)
   }
 
@@ -36,13 +56,12 @@ export default function Skills({ skills, resource }: Props) {
     }
     const lower = value.toLowerCase()
     if (values.some((item) => item.skill.toLowerCase() === lower)) {
-      setError(resource.error_duplicated_skill)
+      alertError(duplicatedError, errorHeader)
       return
     }
     setValues((prev) => [...prev, { skill: value, hirable }])
     setText("")
     setHirable(false)
-    setError("")
   }
 
   function remove(index: number) {
@@ -57,45 +76,37 @@ export default function Skills({ skills, resource }: Props) {
   }
 
   function save() {
-    showConfirm(resource.msg_confirm_save, resource.header_confirm, () => {
-      showLoading()
-      fetch("/api/my-profile", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ skills: values }),
-      })
-        .then(async (res) => {
-          if (res.ok) {
-            toast(resource.success_save_my_profile)
-            setEditing(false)
-            router.refresh()
-          } else if (res.status === 422) {
-            const data = await res.json().catch(() => null)
-            if (Array.isArray(data) && data.length > 0 && data[0].message) {
-              setError(data[0].message)
-            } else {
-              alertError(resource.error_response_body, resource.header_error)
-            }
-          } else if (res.status === 403) {
-            alertError(resource.error_403, resource.header_error)
-          } else if (res.status === 410) {
-            alertError(resource.error_410, resource.header_error)
-          } else if (res.status === 409) {
-            alertError(resource.error_409, resource.header_error)
-          } else {
-            alertError(resource.fail_save_my_profile, resource.header_error)
-          }
-        })
-        .catch(() => alertError(resource.error_network, resource.header_error))
-        .finally(() => hideLoading())
+    showLoading()
+    fetch("/api/my-profile", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ skills: values }),
     })
+      .then(async (res) => {
+        if (res.ok) {
+          toast(successMessage)
+          setEditing(false)
+          router.refresh()
+        } else if (res.status === 422) {
+          const data = await res.json().catch(() => null)
+          if (Array.isArray(data) && data.length > 0 && data[0].message) {
+            alertError(data[0].message, errorHeader)
+          } else {
+            alertError(errorMessage, errorHeader)
+          }
+        } else {
+          alertError(errorMessage, errorHeader)
+        }
+      })
+      .catch(() => alertError(networkError, errorHeader))
+      .finally(() => hideLoading())
   }
 
   return (
     <div id="userSkills" className="card">
       <header>
         <i className="material-icons highlight">local_mall</i>
-        {resource.skills}
+        {headerText}
         <button type="button" id="skillBtn" name="skillBtn" className="btn-edit" onClick={toggle} aria-expanded={editing}></button>
       </header>
       {editing ? (
@@ -105,7 +116,7 @@ export default function Skills({ skills, resource }: Props) {
               <div key={item.skill} className="chip">
                 {item.skill}
                 {item.hirable === true && <i className="star" />}
-                <button type="button" className="close" aria-label={`${resource.remove} ${item.skill}`} onClick={() => remove(index)}></button>
+                <button type="button" className="close" aria-label={removeText} onClick={() => remove(index)}></button>
               </div>
             ))}
           </section>
@@ -118,10 +129,9 @@ export default function Skills({ skills, resource }: Props) {
                   name="skill"
                   value={text}
                   maxLength={maxSkillLength}
-                  placeholder={resource.placeholder_user_profile_skill}
+                  placeholder={placeholderText}
                   onChange={(e) => {
                     setText(e.target.value)
-                    setError("")
                   }}
                   onKeyDown={onKeyDown}
                   autoComplete="off"
@@ -131,21 +141,20 @@ export default function Skills({ skills, resource }: Props) {
                   id="hirable"
                   name="hirable"
                   checked={hirable}
-                  aria-label={resource.user_profile_hirable_skill}
+                  aria-label={hirableSkillDescription}
                   onChange={(e) => setHirable(e.target.checked)}
                 />
-                <span>{resource.user_profile_hirable_skill}</span>
-                <button type="button" id="addSkillBtn" name="addSkillBtn" className="btn-add" aria-label={resource.button_add_skill} onClick={add}></button>
+                <span>{hirableSkillDescription}</span>
+                <button type="button" id="addSkillBtn" name="addSkillBtn" className="btn-add" aria-label={addText} onClick={add}></button>
               </div>
-              {error && <span className="span-error">{error}</span>}
             </label>
           </div>
           <footer>
             <button type="button" id="cancelSkillBtn" name="cancelSkillBtn" className="btn-cancel" onClick={toggle}>
-              {resource.cancel}
+              Cancel
             </button>
             <button type="button" id="saveSkillBtn" name="saveSkillBtn" onClick={save}>
-              {resource.save}
+              {saveText}
             </button>
           </footer>
         </>
@@ -162,7 +171,7 @@ export default function Skills({ skills, resource }: Props) {
       <hr />
       <p className="description">
         <i className="star" />
-        {resource.user_profile_hirable_skill}
+        {hirableSkillDescription}
       </p>
     </div>
   )
